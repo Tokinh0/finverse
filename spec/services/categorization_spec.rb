@@ -29,6 +29,10 @@ RSpec.describe Categorization do
     expect(described_class.call(entry.merge(name: 'RECEBIMENTO PIX'))[:transaction_type]).to eq(:credit)
   end
 
+  it 'never returns the keyword lists\' "ignored" as a transaction type' do
+    expect(described_class.call(entry.merge(name: 'PAGTO FATURA'))[:transaction_type]).to eq(:debit)
+  end
+
   it 'loads keywords and the fallback once per instance' do
     create(:keyword, name: 'IFOOD')
     categorization = described_class.new

@@ -36,48 +36,23 @@ RSpec.describe Parsers::CsvParser do
     expect(refund.transactions.pluck(:name, :amount, :transaction_type)).to eq([ [ 'ESTORNO LOJA', 45.9, 'credit' ] ])
   end
 
-  it 'stores refunds (negative amounts) as credits' do
-    refund = statement_with_file(
+  it 'reads charges, credits and the bill payment of one bill by their signs' do
+    bill = statement_with_file(
       filename: 'fatura.csv', content_type: 'text/csv',
-      content: sicredi_csv('08/01/2025;ESTORNO LOJA;;"R$ -45,90";;;Cartao final 1')
+      content: sicredi_csv(
+        '10/01/2025;Pag Fat Deb Cc;;"R$ -500,00";;;Cartao final 1',
+        '11/01/2025;Pagamento Recebido;;"R$ -120,00";;;Cartao final 1',
+        '12/01/2025;Taxa De Anuidade;;"R$ 58,33";;;Cartao final 1',
+        '13/01/2025;Credito Anuidade Cartao;;"R$ -58,33";;;Cartao final 1',
+        '14/01/2025;MERCADO EXEMPLO;;"R$ 80,00";;;Cartao final 1'
+      )
     )
 
-    described_class.new(refund).call
+    described_class.new(bill).call
 
-    expect(refund.transactions.pluck(:name, :amount, :transaction_type)).to eq([ [ 'ESTORNO LOJA', 45.9, 'credit' ] ])
-  end
-
-  it 'stores refunds (negative amounts) as credits' do
-    refund = statement_with_file(
-      filename: 'fatura.csv', content_type: 'text/csv',
-      content: sicredi_csv('08/01/2025;ESTORNO LOJA;;"R$ -45,90";;;Cartao final 1')
+    expect(bill.transactions.order(:transaction_date).pluck(:name, :transaction_type)).to eq(
+      [ [ 'Taxa De Anuidade', 'debit' ], [ 'Credito Anuidade Cartao', 'credit' ], [ 'MERCADO EXEMPLO', 'debit' ] ]
     )
-
-    described_class.new(refund).call
-
-    expect(refund.transactions.pluck(:name, :amount, :transaction_type)).to eq([ [ 'ESTORNO LOJA', 45.9, 'credit' ] ])
-  end
-
-  it 'stores refunds (negative amounts) as credits' do
-    refund = statement_with_file(
-      filename: 'fatura.csv', content_type: 'text/csv',
-      content: sicredi_csv('08/01/2025;ESTORNO LOJA;;"R$ -45,90";;;Cartao final 1')
-    )
-
-    described_class.new(refund).call
-
-    expect(refund.transactions.pluck(:name, :amount, :transaction_type)).to eq([ [ 'ESTORNO LOJA', 45.9, 'credit' ] ])
-  end
-
-  it 'stores refunds (negative amounts) as credits' do
-    refund = statement_with_file(
-      filename: 'fatura.csv', content_type: 'text/csv',
-      content: sicredi_csv('08/01/2025;ESTORNO LOJA;;"R$ -45,90";;;Cartao final 1')
-    )
-
-    described_class.new(refund).call
-
-    expect(refund.transactions.pluck(:name, :amount, :transaction_type)).to eq([ [ 'ESTORNO LOJA', 45.9, 'credit' ] ])
   end
 
   it 'ignores card bill payments and records malformed rows as skipped' do

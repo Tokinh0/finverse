@@ -16,7 +16,6 @@ module Parsers
     INSTALLMENT_X = (345...385)
     AMOUNT_MIN_X = 495
     MONTHS = %w[jan fev mar abr mai jun jul ago set out nov dez].freeze
-    PAYMENT = /\APagamento\b/i
 
     def self.matches?(first_page_text)
       first_page_text.match?(/Mastercard .*final/) && first_page_text.include?("Resumo da fatura")
@@ -41,7 +40,7 @@ module Parsers
             name: row[:name],
             amount: row[:amount],
             transaction_date: row[:date],
-            transaction_type: row[:amount].negative? ? "credit" : "debit"
+            transaction_type: direction(row[:amount])
           },
           row[:raw]
         )
@@ -81,7 +80,7 @@ module Parsers
         name: description,
         amount: amount,
         date: infer_date(row.anchor),
-        ignored: amount.negative? && description.match?(PAYMENT)
+        ignored: Direction.card_payment?(amount, description)
       }
     end
 

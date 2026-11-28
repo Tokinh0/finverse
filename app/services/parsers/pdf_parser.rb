@@ -16,9 +16,7 @@ module Parsers
         next layout_parser.new(monthly_statement, reader).call if layout_parser
 
         # Legacy Sicredi extrato layout (one transaction per text line).
-        monthly_statement.statement_kind = "checking_account"
-        lines = reader.pages.flat_map(&:text).flat_map(&:lines)
-        parse_lines(lines)
+        parse_legacy(reader)
       end
     end
 
@@ -33,36 +31,53 @@ module Parsers
       SummaryLine.create!(monthly_statement: monthly_statement, status: status, content: content.to_json, error: error)
     end
 
-    def parse_lines(lines)
-      lines.map(&:strip).reject(&:empty?).each do |line|
-        next unless line =~ /^\d{2}\/\d{2}\/\d{4}/
+    def parse_legacy(reader)
+      text = reader.pages.map(&:text).join("\n")
+      rows = text.lines.map(&:strip).reject(&:empty?).filter_map { |line| parse_line(line) }
 
-        match = line.match(
-          /^(\d{2}\/\d{2}\/\d{4})\s+(.+?)\s+(?:\S+\s+)?(-?\d{1,3}(?:\.\d{3})*,\d{2})\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})?$/
-        )
-        next unless match
+      # No layout parser vouched for this file, so infer its kind: it decides which sign is money out.
+      monthly_statement.statement_kind = MonthlyStatements::KindInference.call(
+        text: text, filename: monthly_statement.file.filename.to_s, amounts: rows.filter_map { |row| row[:amount] }
+      )
 
-        date_str = match[1]
-        raw_description = match[2].strip
-        parsed_name = raw_description.upcase.gsub(/\s+/, "_")
-        next if DESCRIPTIONS_TO_IGNORE.any? { |w| parsed_name.include?(w) }
+      rows.each do |row|
+        next create_summary(status: "failed", content: row[:line], error: row[:error]) if row[:error]
 
-        amount_str = match[3]
-        next unless amount_str
+        entry = row[:entry].merge(transaction_type: direction(row[:entry][:amount]))
+        create_transaction(entry, row[:raw])
+      rescue StandardError => e
+        create_summary(status: "failed", content: row[:line], error: e.message)
+      end
+    end
 
-        amount = amount_str.gsub(".", "").gsub(",", ".").to_f
+    def parse_line(line)
+      return unless line =~ /^\d{2}\/\d{2}\/\d{4}/
 
-        new_entry = {
+      match = line.match(
+        /^(\d{2}\/\d{2}\/\d{4})\s+(.+?)\s+(?:\S+\s+)?(-?\d{1,3}(?:\.\d{3})*,\d{2})\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})?$/
+      )
+      return unless match
+
+      date_str = match[1]
+      raw_description = match[2].strip
+      parsed_name = raw_description.upcase.gsub(/\s+/, "_")
+      return if DESCRIPTIONS_TO_IGNORE.any? { |w| parsed_name.include?(w) }
+
+      amount_str = match[3]
+      amount = amount_str.gsub(".", "").gsub(",", ".").to_f
+
+      {
+        amount: amount,
+        raw: [ date_str, raw_description, amount_str ],
+        entry: {
           name: raw_description,
           parsed_name: parsed_name,
           amount: amount,
           transaction_date: Date.strptime(date_str, "%d/%m/%Y")
         }
-
-        create_transaction(new_entry, [ date_str, raw_description, amount_str ])
-      rescue StandardError => e
-        create_summary(status: "failed", content: line, error: e.message)
-      end
+      }
+    rescue StandardError => e
+      { line: line, error: e.message }
     end
   end
 end

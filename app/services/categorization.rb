@@ -31,9 +31,12 @@ class Categorization
     @fallback_subcategory ||= Subcategory.other_subcategory
   end
 
+  # Last resort for an entry whose parser could not tell the direction (every parser passes
+  # Parsers::Direction's answer, so the document's own sign wins). Keyword lists can only say
+  # debit, credit or "ignored" (not a transaction type); anything but a credit match is a debit.
   def infer_transaction_type(entry)
     return :debit if entry[:amount] < 0
 
-    Keywords::TypeInference.call(StringUtils.default_string_parse(entry[:name]))
+    Keywords::TypeInference.call(StringUtils.default_string_parse(entry[:name])) == :credit ? :credit : :debit
   end
 end

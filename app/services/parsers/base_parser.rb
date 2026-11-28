@@ -32,6 +32,11 @@ module Parsers
       end
     end
 
+    # "credit" (money in) or "debit" (money out) for an amount signed as the document prints it.
+    def direction(signed_amount)
+      Direction.call(signed_amount, monthly_statement.statement_kind)
+    end
+
     # One Categorization per import, so keywords and the fallback subcategory are loaded once
     # instead of once per row.
     def categorization
