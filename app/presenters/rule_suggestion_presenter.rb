@@ -30,15 +30,18 @@ class RuleSuggestionPresenter
       counts: result.counts,
       total: result.total,
       matched: result.matched,
-      transactions: result.rows.map do |row|
-        transaction = row.transaction
-        {
-          id: transaction.id, name: transaction.name, amount: transaction.amount.to_f,
-          transaction_date: transaction.transaction_date&.to_date&.iso8601,
-          categorization_source: transaction.categorization_source, kept: row.kept,
-          from: subcategory(row.from_subcategory_id), to: subcategory(row.to_subcategory_id)
-        }
-      end
+      # What it would move first, then what it matches but leaves where it already is.
+      transactions: result.rows.map { row_json(_1, unchanged: false) } + result.unchanged.map { row_json(_1, unchanged: true) }
+    }
+  end
+
+  def row_json(row, unchanged:)
+    transaction = row.transaction
+    {
+      id: transaction.id, name: transaction.name, amount: transaction.amount.to_f,
+      transaction_date: transaction.transaction_date&.to_date&.iso8601,
+      categorization_source: transaction.categorization_source, kept: row.kept, unchanged: unchanged,
+      from: subcategory(row.from_subcategory_id), to: subcategory(row.to_subcategory_id)
     }
   end
 

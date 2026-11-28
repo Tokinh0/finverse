@@ -5,12 +5,15 @@ module Rules
   # A transaction is affected when its subcategory would change. Transactions the owner
   # categorized (manual or accepted) or marked "no idea" are never moved by rules; they are
   # reported as `kept`.
+  #
+  # `unchanged` lists the transactions the changed rule matches that are already where it would
+  # put them, so the owner can see everything the rule covers, not only what it moves.
   class Preview
     OWNER_SOURCES = %w[manual ai_accepted].freeze
     DEFAULT_LIMIT = 50
 
     Row = Struct.new(:transaction, :from_subcategory_id, :to_subcategory_id, :to_keyword_id, :kept, keyword_init: true)
-    Result = Struct.new(:rows, :counts, :claimed, keyword_init: true) do
+    Result = Struct.new(:rows, :unchanged, :counts, :claimed, keyword_init: true) do
       # Transactions a re-apply of "all" would move.
       def total
         counts[:uncategorized] + counts[:keyword]
@@ -35,14 +38,16 @@ module Rules
 
     def call
       @claimed = 0
+      @unchanged = []
       rows = moves.to_a
       counts = {
         uncategorized: rows.count { !_1.kept && _1.transaction.categorized_by_uncategorized? },
         keyword: rows.count { !_1.kept && _1.transaction.categorized_by_keyword? },
         kept: rows.count(&:kept)
       }
-      Result.new(rows: rows.sort_by { [ _1.kept ? 1 : 0, -_1.transaction.transaction_date.to_i ] }.first(limit), counts: counts,
-                 claimed: change.action == "delete" ? nil : @claimed)
+      Result.new(rows: rows.sort_by { [ _1.kept ? 1 : 0, -_1.transaction.transaction_date.to_i ] }.first(limit),
+                 unchanged: @unchanged.sort_by { -_1.transaction.transaction_date.to_i }.first(limit),
+                 counts: counts, claimed: change.action == "delete" ? nil : @claimed)
     end
 
     # Every transaction whose subcategory the change would alter, with where it would go.
@@ -53,9 +58,14 @@ module Rules
       Enumerator.new do |yielder|
         change.candidates.includes(:subcategory).find_each do |transaction|
           match = Matchers::DefaultMatcher.find_best_keyword_match(transaction.name, keywords, amount: transaction.amount)
-          @claimed = @claimed.to_i + 1 if match && changed_rule?(match)
+          claimed = match && changed_rule?(match)
+          @claimed = @claimed.to_i + 1 if claimed
           to_subcategory_id = match&.subcategory_id || fallback_id
-          next if to_subcategory_id == transaction.subcategory_id
+          if to_subcategory_id == transaction.subcategory_id
+            @unchanged&.push(Row.new(transaction: transaction, from_subcategory_id: to_subcategory_id, to_subcategory_id: to_subcategory_id,
+                                     to_keyword_id: match&.id, kept: false)) if claimed
+            next
+          end
 
           yielder << Row.new(transaction: transaction, from_subcategory_id: transaction.subcategory_id,
                              to_subcategory_id: to_subcategory_id, to_keyword_id: match&.id,

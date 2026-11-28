@@ -16,9 +16,18 @@ RSpec.describe 'Api::V1::RuleSuggestions' do
     )
     expect(json.sole['preview']).to include('total' => 1, 'matched' => 1, 'counts' => { 'uncategorized' => 1, 'keyword' => 0, 'kept' => 0 })
     expect(json.sole['preview']['transactions'].sole).to include(
-      'id' => open_one.id, 'transaction_date' => '2025-03-02', 'kept' => false,
+      'id' => open_one.id, 'transaction_date' => '2025-03-02', 'kept' => false, 'unchanged' => false,
       'from' => a_hash_including('id' => fallback.id), 'to' => a_hash_including('id' => transport.id)
     )
+  end
+
+  it 'lists matched transactions already in the rule\'s subcategory after the ones it moves' do
+    already = create(:transaction, name: 'UBER TRIP RJ', subcategory: transport, categorization_source: 'manual')
+
+    get '/api/v1/rule_suggestions'
+
+    expect(json.sole['preview']).to include('total' => 1, 'matched' => 2)
+    expect(json.sole['preview']['transactions'].map { _1.values_at('id', 'unchanged') }).to eq([ [ open_one.id, false ], [ already.id, true ] ])
   end
 
   it 'accepts with edits and a re-apply scope' do
