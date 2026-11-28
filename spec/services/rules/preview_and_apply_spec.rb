@@ -30,6 +30,17 @@ RSpec.describe 'Rules::Preview and Rules::Apply' do
       expect(Keyword.count).to eq(1) # nothing saved
     end
 
+    it 'lists what the rule matches but leaves where it is, apart from what it moves' do
+      already = txn('UBER TRIP POA', subcategory: transport, source: 'manual')
+
+      preview = Rules::Preview.call(change)
+
+      expect(preview.unchanged.map(&:transaction)).to eq([ already ])
+      expect(preview.rows.map(&:transaction)).not_to include(already)
+      expect(preview.counts).to eq(uncategorized: 1, keyword: 1, kept: 1)
+      expect(preview.matched).to eq(4)
+    end
+
     it 'applies to uncategorized transactions by default scope' do
       result = Rules::Apply.call(change, reapply: 'uncategorized')
 
