@@ -2,7 +2,8 @@ module Transactions
   # Filters, sorts and paginates transactions for the transactions screen.
   #
   # Params (all optional): from / to (ISO dates, inclusive; either may be left open), month
-  # ("YYYY-MM", used when neither from nor to is given), monthly_statement_id, category_id,
+  # ("YYYY-MM", used when neither from nor to is given), monthly_statement_id, bank (one of
+  # MonthlyStatement::BANKS: transactions from that bank's statements), category_id,
   # subcategory_id, transaction_type, q (text in the name), unknown ("true": only transactions
   # marked "no idea"), sort (one of SORTS, default "date_desc"), page (1-based), per_page (max
   # MAX_PER_PAGE). Invalid dates and sorts are ignored.
@@ -24,7 +25,7 @@ module Transactions
     }.freeze
     DEFAULT_SORT = "date_desc".freeze
 
-    Result = Struct.new(:transactions, :total_count, :total_amount, :page, :per_page, :months, :sort,
+    Result = Struct.new(:transactions, :total_count, :total_amount, :page, :per_page, :months, :banks, :sort,
                         :from, :to, :first_date, :last_date, keyword_init: true)
 
     def self.call(params)
@@ -48,6 +49,7 @@ module Transactions
         page: page,
         per_page: per_page,
         months: available_months,
+        banks: available_banks,
         sort: sort,
         from: date_range&.begin&.to_date,
         to: date_range&.end&.to_date,
@@ -64,6 +66,7 @@ module Transactions
       scope = Transaction.all
       scope = scope.where(transaction_date: date_range) if date_range
       scope = scope.where(monthly_statement_id: params[:monthly_statement_id]) if params[:monthly_statement_id].present?
+      scope = scope.joins(:monthly_statement).where(monthly_statements: { bank: params[:bank] }) if params[:bank].present?
       scope = scope.where(subcategory_id: params[:subcategory_id]) if params[:subcategory_id].present?
       scope = scope.joins(:subcategory).where(subcategories: { category_id: params[:category_id] }) if params[:category_id].present?
       scope = scope.where(transaction_type: params[:transaction_type]) if params[:transaction_type].present?
@@ -124,6 +127,11 @@ module Transactions
     end
 
     # Every month that has transactions, newest first, so the client can offer a month picker.
+    # Banks with at least one statement, so the client only offers the bank filter when there's a choice.
+    def available_banks
+      MonthlyStatement.where.not(bank: nil).distinct.pluck(:bank).sort
+    end
+
     def available_months
       Transaction.distinct
                  .pluck(Arel.sql("to_char(transaction_date, 'YYYY-MM')"))

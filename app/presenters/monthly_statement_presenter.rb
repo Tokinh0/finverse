@@ -18,6 +18,7 @@ class MonthlyStatementPresenter
       first_transaction_date: @statement.first_transaction_date,
       last_transaction_date: @statement.last_transaction_date,
       statement_kind: @statement.statement_kind,
+      bank: @statement.bank,
       status: @statement.status,
       transactions_count: @transactions_count || @statement.transactions.count,
       url: @statement.file.attached? ? url_for(@statement.file) : nil

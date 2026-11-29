@@ -44,6 +44,7 @@ pt-BR:
     already_imported: "Este arquivo já foi importado (extrato #%{id})"
     transactions_already_imported: "%{count} de %{total} transações já foram importadas de outro extrato"
     unsupported_file_type: "Tipo de arquivo não suportado: %{type}"
+    unrecognized_layout: "Este modelo de extrato ainda não é suportado: nenhuma transação foi encontrada. Suportados: Sicredi (conta corrente e cartão) e Caixa (conta corrente)."
   alerts:
     duplicate: "Mesmo estabelecimento e valor de uma cobrança em %{date}"
     new_merchant: "Primeira cobrança deste estabelecimento nos últimos %{months} meses"

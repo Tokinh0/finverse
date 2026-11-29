@@ -81,6 +81,14 @@ RSpec.describe Transactions::Search do
     expect(search(monthly_statement_id: statement.id).transactions).to eq([ other ])
   end
 
+  it 'filters by bank and lists the banks with statements' do
+    caixa = create(:transaction, subcategory: food, monthly_statement: create(:monthly_statement, bank: 'caixa'))
+    create(:monthly_statement, bank: 'sicredi')
+
+    expect(search(bank: 'caixa').transactions).to eq([ caixa ])
+    expect(search.banks).to eq(%w[caixa sicredi])
+  end
+
   describe 'sorting' do
     def names(sort) = search(sort: sort).transactions.map(&:name)
 

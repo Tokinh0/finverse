@@ -62,4 +62,24 @@ RSpec.describe Parsers::PdfParser do
       [ [ 'MERCADO EXEMPLO', 'debit' ], [ 'ESTORNO LOJA', 'credit' ] ]
     )
   end
+
+  it 'records the bank of a legacy file' do
+    allow(PDF::Reader).to receive(:new).and_return(fake_pdf_reader(text: "02/01/2025 MERCADO DOC1 -45,90 1.000,00", runs: []))
+
+    described_class.new(statement).call
+
+    expect(statement.bank).to eq('sicredi')
+  end
+
+  it 'refuses a layout it cannot read instead of importing nothing' do
+    allow(PDF::Reader).to receive(:new).and_return(fake_pdf_reader(text: "Outro Banco\nMovimentações", runs: []))
+
+    expect { described_class.new(statement).call }.to raise_error(described_class::UnrecognizedLayout, /supported yet/)
+  end
+
+  it 'hands a Caixa app statement to its parser' do
+    reader = fake_pdf_reader(text: "Extrato por Período\n01 de Dezembro de 2025, Segunda-feira\nSaldo do dia", runs: [])
+
+    expect(described_class.layout_parser_for(reader)).to eq(Parsers::CaixaAccountStatementPdf)
+  end
 end
