@@ -22,7 +22,7 @@ RSpec.describe 'Api::V1::MonthlyStatements' do
     }.to have_enqueued_job(GenerateSuggestionsJob)
 
     expect(json['suggestion_run']).to include('status' => 'queued', 'monthly_statement_id' => json['statement']['id'])
-    expect(json['statement']).to include('statement_kind' => 'credit_card')
+    expect(json['statement']).to include('statement_kind' => 'credit_card', 'bank' => 'sicredi')
   end
 
   it 'responds 422 for unsupported files' do

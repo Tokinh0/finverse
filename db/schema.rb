@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_29_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -160,6 +160,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
     t.datetime "updated_at", null: false
     t.string "statement_kind"
     t.bigint "profile_id", null: false
+    t.string "bank"
     t.index ["profile_id"], name: "index_monthly_statements_on_profile_id"
   end
 

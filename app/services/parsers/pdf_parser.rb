@@ -3,7 +3,13 @@ require "pdf-reader"
 module Parsers
   class PdfParser < BaseParser
     DESCRIPTIONS_TO_IGNORE = [ "PAGTO_FATURA" ]
-    LAYOUT_PARSERS = [ SicrediAccountStatementPdf, SicrediCreditCardPdf ].freeze
+    # The legacy one-line-per-transaction layout below is an older Sicredi extrato.
+    BANK = "sicredi"
+    # One class per bank layout. To support another bank, add a class with `.matches?(first_page_text)`
+    # and `#call` that sets BANK and STATEMENT_KIND, and register it here.
+    LAYOUT_PARSERS = [ SicrediAccountStatementPdf, SicrediCreditCardPdf, CaixaAccountStatementPdf ].freeze
+
+    UnrecognizedLayout = Class.new(StandardError)
 
     def call
       Tempfile.create([ "upload", ".pdf" ]) do |tmp|
@@ -34,6 +40,8 @@ module Parsers
     def parse_legacy(reader)
       text = reader.pages.map(&:text).join("\n")
       rows = text.lines.map(&:strip).reject(&:empty?).filter_map { |line| parse_line(line) }
+      # Nothing looked like a transaction line: a bank or layout we don't read yet.
+      raise UnrecognizedLayout, I18n.t("statements.unrecognized_layout") if rows.empty?
 
       # No layout parser vouched for this file, so infer its kind: it decides which sign is money out.
       monthly_statement.statement_kind = MonthlyStatements::KindInference.call(
