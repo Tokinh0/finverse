@@ -32,13 +32,16 @@ module Parsers
       parsed_name = default_string_parse(name)
       return if DESCRIPTIONS_TO_IGNORE.any? { |w| parsed_name.include?(w) }
 
-      # Refunds and reversals are exported as "R$ -12,34"; the sign is the only hint.
-      refund = parts[3].include?("-")
+      # Charges are exported as "R$ 12,34"; refunds, credits and the bill payment as "R$ -12,34".
       raw_value_part1 = parts[3].gsub(/\D/, "")
       raw_value_part2 = parts[4].gsub(/\D/, "")
       return if raw_value_part1.blank? || raw_value_part2.blank?
 
       amount = "#{raw_value_part1}.#{raw_value_part2}".to_f
+      amount = -amount if parts[3].include?("-")
+      # The payment is already the checking account's outflow; counting it here would double it.
+      return if Direction.card_payment?(amount, name)
+
       if name.blank? || amount.zero?
         return SummaryLine.find_or_create_by(
           status: "skipped",
@@ -52,7 +55,8 @@ module Parsers
         name: name,
         amount: amount,
         transaction_date: DateTime.parse(parts[0]),
-        transaction_type: refund ? "credit" : "debit"
+        transaction_type: direction(amount),
+        installment: parts[2].to_s[%r{\A\d{1,2}/\d{1,2}\z}]
       }
 
       create_transaction(new_entry, parts)

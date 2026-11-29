@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_28_060000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -275,7 +275,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_060000) do
     t.bigint "keyword_id"
     t.datetime "unknown_marked_at"
     t.bigint "profile_id", null: false
+    t.string "counterparty_document"
+    t.string "counterparty_document_kind"
+    t.string "counterparty_name"
+    t.string "processor"
+    t.string "city"
+    t.string "purchase_mode"
+    t.string "transaction_time"
+    t.string "installment"
     t.index ["categorization_source"], name: "index_transactions_on_categorization_source"
+    t.index ["counterparty_document"], name: "index_transactions_on_counterparty_document"
     t.index ["keyword_id"], name: "index_transactions_on_keyword_id"
     t.index ["monthly_statement_id"], name: "index_transactions_on_monthly_statement_id"
     t.index ["profile_id"], name: "index_transactions_on_profile_id"

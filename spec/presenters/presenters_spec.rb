@@ -78,5 +78,13 @@ RSpec.describe 'Presenters' do
         category: a_hash_including(id: transaction.subcategory.category_id)
       )
     end
+
+    it 'sends only the captured details the statement had' do
+      transaction = create(:transaction, city: 'Cidade Exemplo', purchase_mode: 'in_person', transaction_time: '18:52')
+
+      expect(described_class.new(transaction).as_json[:details]).to eq(
+        'city' => 'Cidade Exemplo', 'purchase_mode' => 'in_person', 'transaction_time' => '18:52'
+      )
+    end
   end
 end

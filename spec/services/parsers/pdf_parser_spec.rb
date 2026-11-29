@@ -30,4 +30,36 @@ RSpec.describe Parsers::PdfParser do
     expect(statement.transactions.pluck(:name, :amount, :transaction_type)).to eq([ [ 'COMPRA MERCADO', 45.9, 'debit' ] ])
     expect(statement.statement_kind).to eq('checking_account')
   end
+
+  it 'stores positive legacy rows as credits even when no keyword says so' do
+    legacy_text = <<~TEXT
+      Extrato
+      SALDO ANTERIOR 100,00
+      02/01/2025 RESGATE APLIC. FINANC. DOC1 1.500,00 1.600,00
+      03/01/2025 LOJA SEM REGRA DOC2 -45,90 1.554,10
+    TEXT
+    allow(PDF::Reader).to receive(:new).and_return(fake_pdf_reader(text: legacy_text, runs: []))
+
+    described_class.new(statement).call
+
+    expect(statement.transactions.order(:transaction_date).pluck(:name, :transaction_type)).to eq(
+      [ [ 'RESGATE APLIC. FINANC.', 'credit' ], [ 'LOJA SEM REGRA', 'debit' ] ]
+    )
+  end
+
+  it 'reads a legacy file as a card bill when its name and values say so' do
+    bill = statement_with_file(content: '%PDF-fake', filename: 'fatura_cartao.pdf', content_type: 'application/pdf')
+    text = <<~TEXT
+      02/01/2025 MERCADO EXEMPLO DOC1 80,00 80,00
+      03/01/2025 ESTORNO LOJA DOC2 -10,00 70,00
+    TEXT
+    allow(PDF::Reader).to receive(:new).and_return(fake_pdf_reader(text: text, runs: []))
+
+    described_class.new(bill).call
+
+    expect(bill.statement_kind).to eq('credit_card')
+    expect(bill.transactions.order(:transaction_date).pluck(:name, :transaction_type)).to eq(
+      [ [ 'MERCADO EXEMPLO', 'debit' ], [ 'ESTORNO LOJA', 'credit' ] ]
+    )
+  end
 end

@@ -13,6 +13,10 @@ class Transaction < ApplicationRecord
 
   enum transaction_type: { credit: "credit", debit: "debit", unknown: "unknown" }
 
+  # Captured from the statement line (see Transactions::Details and the layout parsers).
+  enum counterparty_document_kind: { cnpj: "cnpj", cpf: "cpf", masked_cpf: "masked_cpf" }, _prefix: :counterparty
+  enum purchase_mode: { online: "online", in_person: "in_person" }, _prefix: :purchased
+
   # How the current subcategory was chosen. "uncategorized" means it is still in the Outros
   # fallback because no keyword matched and nobody picked one.
   enum categorization_source: {

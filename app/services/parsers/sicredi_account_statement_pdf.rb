@@ -39,7 +39,7 @@ module Parsers
             name: row[:name],
             amount: row[:amount],
             transaction_date: row[:date],
-            transaction_type: row[:amount].negative? ? "debit" : "credit"
+            transaction_type: direction(row[:amount])
           },
           row[:raw]
         )

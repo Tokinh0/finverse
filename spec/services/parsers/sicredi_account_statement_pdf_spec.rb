@@ -38,4 +38,21 @@ RSpec.describe Parsers::SicrediAccountStatementPdf do
     expect(statement.transactions.where("name LIKE 'PAGTO%'")).to be_empty
     expect(statement.summary_lines.failed.pluck(:error)).to eq([ 'amount_not_found' ])
   end
+
+  it 'stores the CNPJ and counterparty of a wrapped PIX description' do
+    pix = fake_pdf_reader(
+      text: first_page_text,
+      runs: [
+        [ 120, 708, 'PAGAMENTO PIX - 11222333000181' ],
+        [ 40, 700, '16/08/2026' ], [ 500, 700, '- R$ 42,00' ],
+        [ 120, 692, 'PADARIA EXEMPLO' ]
+      ]
+    )
+
+    described_class.new(statement, pix).call
+
+    expect(statement.transactions.pluck(:counterparty_document, :counterparty_document_kind, :counterparty_name)).to eq(
+      [ [ '11222333000181', 'cnpj', 'PADARIA EXEMPLO' ] ]
+    )
+  end
 end

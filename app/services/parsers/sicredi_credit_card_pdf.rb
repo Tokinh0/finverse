@@ -1,8 +1,8 @@
 module Parsers
   # Sicredi credit card bill ("fatura") PDF:
   #
-  #   Data e hora   Cidade    Compra  Descrição            Parcela  Valor em Dolar  Cotação  Valor em reais
-  #   23/jun 18:52  Cidade  Online  Lanchonete Exemplo Ltda                                     R$ 60,28
+  #   Data e hora   Cidade    Compra      Descrição            Parcela  Valor em Dolar  Cotação  Valor em reais
+  #   23/jun 18:52  Cidade    Presencial  Lanchonete Exemplo Ltda                                 R$ 60,28
   #   11/jun 21:14                    Pagamento 000000000                                   -R$ 1.500,00
   #
   # Dates carry no year, so it is inferred from the bill's due date.
@@ -12,11 +12,13 @@ module Parsers
     STATEMENT_KIND = "credit_card"
     DATE = %r{\A\d{2}/[a-zç]{3}\s+\d{2}:\d{2}\z}i
     AMOUNT = /\A(-?)R\$\s*([\d.]+,\d{2})\z/
+    CITY_X = (100...160)
+    PURCHASE_MODE_X = (160...230) # "Presencial" starts left of "Online"
     DESCRIPTION_X = (230...345)
     INSTALLMENT_X = (345...385)
     AMOUNT_MIN_X = 495
     MONTHS = %w[jan fev mar abr mai jun jul ago set out nov dez].freeze
-    PAYMENT = /\APagamento\b/i
+    PURCHASE_MODES = { "online" => "online", "presencial" => "in_person" }.freeze
 
     def self.matches?(first_page_text)
       first_page_text.match?(/Mastercard .*final/) && first_page_text.include?("Resumo da fatura")
@@ -41,7 +43,8 @@ module Parsers
             name: row[:name],
             amount: row[:amount],
             transaction_date: row[:date],
-            transaction_type: row[:amount].negative? ? "credit" : "debit"
+            transaction_type: direction(row[:amount]),
+            **row.slice(:city, :purchase_mode, :transaction_time, :installment)
           },
           row[:raw]
         )
@@ -81,7 +84,11 @@ module Parsers
         name: description,
         amount: amount,
         date: infer_date(row.anchor),
-        ignored: amount.negative? && description.match?(PAYMENT)
+        transaction_time: row.anchor.split.last,
+        installment: installment,
+        city: row.text_in(CITY_X.begin, CITY_X.end).squish.presence,
+        purchase_mode: PURCHASE_MODES[row.text_in(PURCHASE_MODE_X.begin, PURCHASE_MODE_X.end).squish.downcase],
+        ignored: Direction.card_payment?(amount, description)
       }
     end
 
