@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_28_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -84,6 +84,53 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
     t.decimal "last_uploaded_unit_value", precision: 20, scale: 8
     t.bigint "profile_id", null: false
     t.index ["profile_id"], name: "index_assets_on_profile_id"
+  end
+
+  create_table "business_aliases", force: :cascade do |t|
+    t.bigint "profile_id", null: false
+    t.bigint "business_id", null: false
+    t.string "key", null: false
+    t.string "label", null: false
+    t.string "source", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_business_aliases_on_business_id"
+    t.index ["profile_id", "key"], name: "index_business_aliases_on_profile_id_and_key", unique: true
+    t.index ["profile_id"], name: "index_business_aliases_on_profile_id"
+  end
+
+  create_table "business_locations", force: :cascade do |t|
+    t.bigint "profile_id", null: false
+    t.bigint "business_id", null: false
+    t.string "cnpj", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_business_locations_on_business_id"
+    t.index ["profile_id", "cnpj"], name: "index_business_locations_on_profile_id_and_cnpj", unique: true
+    t.index ["profile_id"], name: "index_business_locations_on_profile_id"
+  end
+
+  create_table "business_merge_rejections", force: :cascade do |t|
+    t.bigint "profile_id", null: false
+    t.string "key_a", null: false
+    t.string "key_b", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["profile_id", "key_a", "key_b"], name: "index_business_merge_rejections_on_pair", unique: true
+    t.index ["profile_id"], name: "index_business_merge_rejections_on_profile_id"
+  end
+
+  create_table "businesses", force: :cascade do |t|
+    t.bigint "profile_id", null: false
+    t.string "name", null: false
+    t.boolean "named_by_owner", default: false, null: false
+    t.string "kind", default: "unknown", null: false
+    t.text "notes"
+    t.bigint "default_subcategory_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["default_subcategory_id"], name: "index_businesses_on_default_subcategory_id"
+    t.index ["profile_id"], name: "index_businesses_on_profile_id"
   end
 
   create_table "categories", force: :cascade do |t|
@@ -283,6 +330,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
     t.string "purchase_mode"
     t.string "transaction_time"
     t.string "installment"
+    t.bigint "business_id"
+    t.text "memo"
+    t.index ["business_id"], name: "index_transactions_on_business_id"
     t.index ["categorization_source"], name: "index_transactions_on_categorization_source"
     t.index ["counterparty_document"], name: "index_transactions_on_counterparty_document"
     t.index ["keyword_id"], name: "index_transactions_on_keyword_id"
@@ -298,6 +348,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
   add_foreign_key "alert_dismissals", "transactions", column: "parsed_transaction_id", on_delete: :cascade
   add_foreign_key "app_settings", "accounts"
   add_foreign_key "assets", "profiles"
+  add_foreign_key "business_aliases", "businesses"
+  add_foreign_key "business_aliases", "profiles"
+  add_foreign_key "business_locations", "businesses"
+  add_foreign_key "business_locations", "profiles"
+  add_foreign_key "business_merge_rejections", "profiles"
+  add_foreign_key "businesses", "profiles"
+  add_foreign_key "businesses", "subcategories", column: "default_subcategory_id", on_delete: :nullify
   add_foreign_key "categories", "profiles"
   add_foreign_key "categorization_events", "keywords", column: "overridden_keyword_id", on_delete: :nullify
   add_foreign_key "categorization_events", "profiles"
@@ -324,6 +381,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_28_090000) do
   add_foreign_key "summary_lines", "monthly_statements"
   add_foreign_key "summary_lines", "profiles"
   add_foreign_key "summary_lines", "transactions", column: "parsed_transaction_id"
+  add_foreign_key "transactions", "businesses", on_delete: :nullify
   add_foreign_key "transactions", "keywords", on_delete: :nullify
   add_foreign_key "transactions", "monthly_statements"
   add_foreign_key "transactions", "profiles"

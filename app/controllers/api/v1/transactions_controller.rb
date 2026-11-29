@@ -2,7 +2,8 @@ module Api::V1
   class TransactionsController < ApplicationController
     def index
       result = Transactions::Search.call(params.permit(:from, :to, :month, :monthly_statement_id, :category_id, :subcategory_id,
-                                                       :transaction_type, :q, :unknown, :sort, :page, :per_page))
+                                                       :transaction_type, :q, :unknown, :sort, :page, :per_page,
+                                                       :business_id))
 
       render json: {
         transactions: result.transactions.map { |t| TransactionPresenter.new(t) },
@@ -46,6 +47,13 @@ module Api::V1
     # DELETE /transactions/:id/unknown
     def unmark_unknown
       render_mark Transactions::MarkUnknown.undo(Transaction.find(params[:id]))
+    end
+
+    # PATCH /transactions/:id/memo  Body: { memo } — the owner's "I remember: ..." (blank clears it)
+    def memo
+      transaction = Transaction.find(params[:id])
+      transaction.update!(memo: params[:memo].to_s.strip.presence)
+      render json: TransactionPresenter.new(transaction.reload)
     end
 
     private

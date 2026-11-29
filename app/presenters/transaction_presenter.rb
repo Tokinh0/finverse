@@ -21,6 +21,8 @@ class TransactionPresenter
       unknown_marked: @transaction.marked_unknown?,
       monthly_statement_id: @transaction.monthly_statement_id,
       details: details,
+      business: @transaction.business && { id: @transaction.business.id, name: @transaction.business.name },
+      memo: @transaction.memo,
       subcategory: subcategory && { id: subcategory.id, name: subcategory.name, color_code: subcategory.color_code },
       category: category && { id: category.id, name: category.name, color_code: category.color_code },
       pending_suggestion: pending_suggestion

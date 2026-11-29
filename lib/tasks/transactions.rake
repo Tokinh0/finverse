@@ -42,4 +42,16 @@ namespace :transactions do
       end
     end
   end
+
+  desc "Link transactions without a business to one (creating businesses as needed)"
+  task assign_businesses: :environment do
+    Profile.find_each do |profile|
+      Current.set(profile: profile) do
+        pending = Transaction.where(business_id: nil).order(:id).to_a
+        assign = Businesses::Assign.call(pending)
+        linked = Transaction.where(id: pending.map(&:id)).where.not(business_id: nil).count
+        puts "#{profile.name}: #{linked} of #{pending.size} linked, #{Business.count} businesses" if assign
+      end
+    end
+  end
 end
