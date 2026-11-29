@@ -61,23 +61,30 @@ module MonthlyStatements
 
     def ensure_new_transactions!
       rows = monthly_statement.transactions.pluck(:transaction_date, :parsed_name, :amount).map { |row| row_key(*row) }
-      return if rows.size < DUPLICATE_MIN_TRANSACTIONS
+      # Lines Parsers::BaseParser skipped because an overlapping statement has them count as repeated too.
+      skipped = monthly_statement.summary_lines.skipped.where("error LIKE ?", "#{Overlap::SKIPPED_ERROR}%").count
+      total = rows.size + skipped
+      return if total < DUPLICATE_MIN_TRANSACTIONS
 
       dates = rows.map(&:first)
-      existing = Transaction.where.not(monthly_statement_id: monthly_statement.id)
-                            .where(transaction_date: dates.min.beginning_of_day..dates.max.end_of_day)
-                            .pluck(:transaction_date, :parsed_name, :amount)
-                            .map { |row| row_key(*row) }
-                            .tally
-      already_imported = rows.count do |key|
+      existing = if rows.empty?
+                   {}
+      else
+                   Transaction.where.not(monthly_statement_id: monthly_statement.id)
+                              .where(transaction_date: dates.min.beginning_of_day..dates.max.end_of_day)
+                              .pluck(:transaction_date, :parsed_name, :amount)
+                              .map { |row| row_key(*row) }
+                              .tally
+      end
+      already_imported = skipped + rows.count do |key|
         next false unless existing[key].to_i.positive?
 
         existing[key] -= 1
         true
       end
-      return if already_imported < rows.size * DUPLICATE_SHARE
+      return if already_imported < total * DUPLICATE_SHARE
 
-      raise DuplicateStatement, I18n.t("statements.transactions_already_imported", count: already_imported, total: rows.size)
+      raise DuplicateStatement, I18n.t("statements.transactions_already_imported", count: already_imported, total: total)
     end
 
     def row_key(date, parsed_name, amount)

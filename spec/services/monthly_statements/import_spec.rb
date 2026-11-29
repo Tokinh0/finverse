@@ -80,6 +80,24 @@ RSpec.describe MonthlyStatements::Import do
       expect(next_month.transactions.count).to eq(3)
     end
 
+    it 'skips the lines a checking account statement shares with an earlier one, and rejects a file of only those' do
+      reader = fake_pdf_reader(
+        text: "Extrato de conta corrente\nPeríodo das movimentações",
+        runs: [
+          [ 40, 700, '30/09/2026' ], [ 120, 700, 'PAGAMENTO PIX LOJA' ], [ 500, 700, '- R$ 19,00' ],
+          [ 40, 650, '01/10/2026' ], [ 120, 650, 'RECEBIMENTO PIX' ], [ 500, 650, '+ R$ 1.000,50' ],
+          [ 40, 600, '02/10/2026' ], [ 120, 600, 'PAGAMENTO PIX MERCADO' ], [ 500, 600, '- R$ 30,00' ]
+        ]
+      )
+      allow(PDF::Reader).to receive(:new).and_return(reader)
+      pdf = -> { statement_with_file(content: "%PDF-#{SecureRandom.hex}", filename: 'extrato.pdf', content_type: 'application/pdf') }
+      described_class.call(pdf.call)
+
+      again = pdf.call
+      expect(described_class.call(again)).to be(false)
+      expect(again.errors[:file]).to include(/3 of 3 transactions were already imported/)
+    end
+
     it 'allows re-importing a file whose earlier import failed' do
       failed = csv_statement(*rows)
       failed.update!(status: 'failed')

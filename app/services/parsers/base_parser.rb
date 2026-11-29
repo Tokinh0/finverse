@@ -19,6 +19,14 @@ module Parsers
       transaction = Transaction.new(categorization.call(entry).merge(captured_details(entry)))
       transaction.monthly_statement = monthly_statement
 
+      # The same line from another statement whose period overlaps this one: keep the first copy.
+      if (existing = overlap.match(transaction))
+        return SummaryLine.create!(
+          monthly_statement: monthly_statement, status: "skipped",
+          error: "#{MonthlyStatements::Overlap::SKIPPED_ERROR}#{existing.monthly_statement_id}", content: raw_content.to_json
+        )
+      end
+
       if transaction.save
         businesses.call(transaction)
         SummaryLine.find_or_create_by(
@@ -51,6 +59,10 @@ module Parsers
     # One per import too: it caches aliases and creates businesses on first sight.
     def businesses
       @businesses ||= Businesses::Assign.new
+    end
+
+    def overlap
+      @overlap ||= MonthlyStatements::Overlap.new(monthly_statement)
     end
 
     # One Categorization per import, so keywords and the fallback subcategory are loaded once
