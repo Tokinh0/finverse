@@ -70,4 +70,15 @@ RSpec.describe Parsers::CsvParser do
     expect(statement.summary_lines.failed.count).to eq(2)
     expect(statement.transactions).to be_empty
   end
+
+  it 'keeps the installment and what the name carries' do
+    bill = statement_with_file(
+      filename: 'fatura.csv', content_type: 'text/csv',
+      content: sicredi_csv('08/01/2025;IFD*PIZZARIA EXEMPLO;03/10;"R$ 45,90";;;Cartao final 1')
+    )
+
+    described_class.new(bill).call
+
+    expect(bill.transactions.pluck(:installment, :processor)).to eq([ [ '03/10', 'ifood' ] ])
+  end
 end

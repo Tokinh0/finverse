@@ -31,4 +31,15 @@ namespace :transactions do
     end
     puts "Dry run: nothing saved. Run with APPLY=1 to save." unless apply
   end
+
+  desc "Fill the captured details (CPF/CNPJ, counterparty, processor, card city, purchase mode, time, " \
+       "installment) of transactions imported before they were stored. Only fills empty fields"
+  task backfill_details: :environment do
+    Profile.find_each do |profile|
+      Current.set(profile: profile) do
+        counts = Transactions::BackfillDetails.call
+        puts "#{profile.name}: #{counts.map { |field, count| "#{field} #{count}" }.join(', ').presence || 'nothing to fill'}"
+      end
+    end
+  end
 end

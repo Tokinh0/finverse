@@ -20,6 +20,7 @@ class TransactionPresenter
       keyword_id: @transaction.keyword_id,
       unknown_marked: @transaction.marked_unknown?,
       monthly_statement_id: @transaction.monthly_statement_id,
+      details: details,
       subcategory: subcategory && { id: subcategory.id, name: subcategory.name, color_code: subcategory.color_code },
       category: category && { id: category.id, name: category.name, color_code: category.color_code },
       pending_suggestion: pending_suggestion
@@ -27,6 +28,14 @@ class TransactionPresenter
   end
 
   private
+
+  # What the statement line said beyond the name; nil values are left out.
+  def details
+    @transaction.slice(
+      :counterparty_document, :counterparty_document_kind, :counterparty_name, :processor,
+      :city, :purchase_mode, :transaction_time, :installment
+    ).compact
+  end
 
   def pending_suggestion
     return nil unless @include_suggestion

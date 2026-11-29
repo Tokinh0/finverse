@@ -2,6 +2,9 @@ module Parsers
   class BaseParser
     include StringUtils
 
+    # Optional entry keys a layout parser can fill, stored as they are.
+    CAPTURED_COLUMNS = %i[city purchase_mode transaction_time installment].freeze
+
     attr_reader :monthly_statement
 
     def initialize(monthly_statement)
@@ -12,7 +15,7 @@ module Parsers
     def create_transaction(entry, raw_content)
       # Always a new record: identical purchases (same day, name and amount) are
       # legitimate separate transactions and must not be merged.
-      transaction = Transaction.new(categorization.call(entry))
+      transaction = Transaction.new(categorization.call(entry).merge(captured_details(entry)))
       transaction.monthly_statement = monthly_statement
 
       if transaction.save
@@ -35,6 +38,12 @@ module Parsers
     # "credit" (money in) or "debit" (money out) for an amount signed as the document prints it.
     def direction(signed_amount)
       Direction.call(signed_amount, monthly_statement.statement_kind)
+    end
+
+    # What the line says beyond name, date and amount: the parser's own columns (city, time...)
+    # and what the name itself carries (CPF/CNPJ, counterparty, processor). See Transactions::Details.
+    def captured_details(entry)
+      Transactions::Details.call(entry[:name]).merge(entry.slice(*CAPTURED_COLUMNS).compact)
     end
 
     # One Categorization per import, so keywords and the fallback subcategory are loaded once

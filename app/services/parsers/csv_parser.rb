@@ -55,7 +55,8 @@ module Parsers
         name: name,
         amount: amount,
         transaction_date: DateTime.parse(parts[0]),
-        transaction_type: direction(amount)
+        transaction_type: direction(amount),
+        installment: parts[2].to_s[%r{\A\d{1,2}/\d{1,2}\z}]
       }
 
       create_transaction(new_entry, parts)
