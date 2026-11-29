@@ -45,7 +45,8 @@ en:
     already_imported: "This file was already imported (statement #%{id})"
     transactions_already_imported: "%{count} of %{total} transactions were already imported from another statement"
     unsupported_file_type: "Unsupported file type: %{type}"
-    unrecognized_layout: "This statement layout isn't supported yet: no transactions were found. Supported: Sicredi (checking account and card) and Caixa (checking account)."
+    unrecognized_layout: "This statement layout isn't supported yet: no transactions were found. Supported: Sicredi (checking account and card) and Caixa (checking account, from the app or internet banking)."
+    ocr_unavailable: "This statement is only images and needs OCR, but %{tool} is not installed on the server."
   businesses:
     errors:
       merge_itself: "A business cannot be merged into itself."
