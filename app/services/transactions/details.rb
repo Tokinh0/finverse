@@ -60,8 +60,23 @@ module Transactions
 
     # "IFD*X", "IFD *X", "Ifd X" (word boundary) or "IfdX" (PDF glue: next letter is a capital).
     def prefixed?(name, prefix)
-      name.match?(/\A#{prefix}\s*\*/i) || name.match?(/\A#{prefix}\s+\S/i) ||
-        name.match?(/\A#{prefix.capitalize}(?=[A-Z])/)
+      !prefix_match(name, prefix).nil?
+    end
+
+    # The name without its processor prefix ("IFD*PIZZARIA" → "PIZZARIA"), or unchanged.
+    def strip_processor(name)
+      PROCESSORS.each_value do |prefixes|
+        prefixes.each do |prefix|
+          match = prefix_match(name, prefix)
+          return name[match.end(0)..].strip if match
+        end
+      end
+      name
+    end
+
+    def prefix_match(name, prefix)
+      name.match(/\A#{prefix}\s*\*\s*/i) || name.match(/\A#{prefix}\s+(?=\S)/i) ||
+        name.match(/\A#{prefix.capitalize}(?=[A-Z])/)
     end
 
     def found(name, match, document, kind)
