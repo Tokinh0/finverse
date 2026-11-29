@@ -44,7 +44,8 @@ pt-BR:
     already_imported: "Este arquivo já foi importado (extrato #%{id})"
     transactions_already_imported: "%{count} de %{total} transações já foram importadas de outro extrato"
     unsupported_file_type: "Tipo de arquivo não suportado: %{type}"
-    unrecognized_layout: "Este modelo de extrato ainda não é suportado: nenhuma transação foi encontrada. Suportados: Sicredi (conta corrente e cartão) e Caixa (conta corrente)."
+    unrecognized_layout: "Este modelo de extrato ainda não é suportado: nenhuma transação foi encontrada. Suportados: Sicredi (conta corrente e cartão) e Caixa (conta corrente, do app ou do internet banking)."
+    ocr_unavailable: "Este extrato contém só imagens e precisa de OCR, mas o %{tool} não está instalado no servidor."
   businesses:
     errors:
       merge_itself: "Um estabelecimento não pode ser unido a ele mesmo."

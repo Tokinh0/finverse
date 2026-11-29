@@ -1,8 +1,9 @@
-FROM ruby:3.2.0
+FROM ruby:3.2.11-bookworm
 
-# Install dependencies
+# Install dependencies. tesseract-ocr (+ Portuguese) and ghostscript read statements that are
+# only images (Caixa internet banking PDFs); see Parsers::Ocr.
 RUN apt-get update -qq && apt-get install -y \
-  build-essential libpq-dev nodejs yarn
+  build-essential libpq-dev nodejs yarn tesseract-ocr tesseract-ocr-por ghostscript
 
 # Set app directory
 WORKDIR /app

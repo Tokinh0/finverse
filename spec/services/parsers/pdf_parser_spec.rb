@@ -82,4 +82,23 @@ RSpec.describe Parsers::PdfParser do
 
     expect(described_class.layout_parser_for(reader)).to eq(Parsers::CaixaAccountStatementPdf)
   end
+
+  it 'reads a PDF that is only images through OCR' do
+    allow(PDF::Reader).to receive(:new).and_return(fake_pdf_reader(text: '', runs: []))
+    ocr_text = "Extrato por período\nHistórico/Complemento\nSALDO ANTERIOR R$ 10,00 C\n" \
+               "02/01/2026 - 10:00:00 021000 PIX ENVIADO Loja Exemplo **123.456/0*** 4,00 D 6,00 C\n"
+    allow(Parsers::Ocr).to receive(:pages).and_return([ ocr_text ])
+
+    described_class.new(statement).call
+
+    expect(statement.transactions.pluck(:name, :amount)).to eq([ [ 'PIX ENVIADO Loja Exemplo', 4.0 ] ])
+    expect(statement.bank).to eq('caixa')
+  end
+
+  it 'refuses an image-only PDF whose OCR text no layout knows' do
+    allow(PDF::Reader).to receive(:new).and_return(fake_pdf_reader(text: '', runs: []))
+    allow(Parsers::Ocr).to receive(:pages).and_return([ 'Outro banco' ])
+
+    expect { described_class.new(statement).call }.to raise_error(described_class::UnrecognizedLayout)
+  end
 end

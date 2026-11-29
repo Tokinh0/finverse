@@ -8,6 +8,8 @@ module Parsers
     # One class per bank layout. To support another bank, add a class with `.matches?(first_page_text)`
     # and `#call` that sets BANK and STATEMENT_KIND, and register it here.
     LAYOUT_PARSERS = [ SicrediAccountStatementPdf, SicrediCreditCardPdf, CaixaAccountStatementPdf ].freeze
+    # Layouts of PDFs that are only pictures: matched on, and read from, the OCR text of each page.
+    OCR_LAYOUT_PARSERS = [ CaixaInternetBankingPdf ].freeze
 
     UnrecognizedLayout = Class.new(StandardError)
 
@@ -15,11 +17,13 @@ module Parsers
       Tempfile.create([ "upload", ".pdf" ]) do |tmp|
         tmp.binmode
         tmp.write(monthly_statement.file.download)
+        tmp.flush
         tmp.rewind
 
         reader = PDF::Reader.new(tmp)
         layout_parser = self.class.layout_parser_for(reader)
         next layout_parser.new(monthly_statement, reader).call if layout_parser
+        next parse_with_ocr(tmp.path) if Ocr.needed?(reader)
 
         # Legacy Sicredi extrato layout (one transaction per text line).
         parse_legacy(reader)
@@ -32,6 +36,14 @@ module Parsers
     end
 
     private
+
+    def parse_with_ocr(path)
+      pages = Ocr.pages(path)
+      parser = OCR_LAYOUT_PARSERS.find { |candidate| candidate.matches?(pages.first.to_s) }
+      raise UnrecognizedLayout, I18n.t("statements.unrecognized_layout") unless parser
+
+      parser.new(monthly_statement, pages).call
+    end
 
     def create_summary(status:, content:, error:)
       SummaryLine.create!(monthly_statement: monthly_statement, status: status, content: content.to_json, error: error)
