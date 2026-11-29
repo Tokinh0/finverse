@@ -9,7 +9,7 @@ module Rules
   # `unchanged` lists the transactions the changed rule matches that are already where it would
   # put them, so the owner can see everything the rule covers, not only what it moves.
   class Preview
-    OWNER_SOURCES = %w[manual ai_accepted].freeze
+    OWNER_SOURCES = %w[manual ai_accepted business].freeze # rules never move these
     DEFAULT_LIMIT = 50
 
     Row = Struct.new(:transaction, :from_subcategory_id, :to_subcategory_id, :to_keyword_id, :kept, keyword_init: true)

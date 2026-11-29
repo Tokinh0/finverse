@@ -44,6 +44,10 @@ pt-BR:
     already_imported: "Este arquivo já foi importado (extrato #%{id})"
     transactions_already_imported: "%{count} de %{total} transações já foram importadas de outro extrato"
     unsupported_file_type: "Tipo de arquivo não suportado: %{type}"
+  businesses:
+    errors:
+      merge_itself: "Um estabelecimento não pode ser unido a ele mesmo."
+      last_alias: "Este é o único nome do estabelecimento, então não há o que separar."
   alerts:
     duplicate: "Mesmo estabelecimento e valor de uma cobrança em %{date}"
     new_merchant: "Primeira cobrança deste estabelecimento nos últimos %{months} meses"

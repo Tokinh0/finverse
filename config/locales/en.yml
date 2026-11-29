@@ -45,6 +45,10 @@ en:
     already_imported: "This file was already imported (statement #%{id})"
     transactions_already_imported: "%{count} of %{total} transactions were already imported from another statement"
     unsupported_file_type: "Unsupported file type: %{type}"
+  businesses:
+    errors:
+      merge_itself: "A business cannot be merged into itself."
+      last_alias: "This is the business's only name, so there is nothing to split off."
   alerts:
     duplicate: "Same merchant and amount as a charge on %{date}"
     new_merchant: "First charge from this merchant in the last %{months} months"
