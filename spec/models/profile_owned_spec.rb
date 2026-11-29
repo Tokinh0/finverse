@@ -11,8 +11,8 @@ RSpec.describe ProfileOwned do
 
     expect(owned.map(&:table_name)).to match_array(tables)
     expect(owned.map(&:name)).to match_array(%w[
-      AlertDismissal Asset CategorizationEvent Category CategorySuggestion Keyword MonthlyStatement RuleSuggestion
-      Subcategory SuggestionRun SummaryLine Transaction
+      AlertDismissal Asset Business BusinessAlias BusinessLocation BusinessMergeRejection CategorizationEvent Category
+      CategorySuggestion Keyword MonthlyStatement RuleSuggestion Subcategory SuggestionRun SummaryLine Transaction
     ])
   end
 

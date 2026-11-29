@@ -20,6 +20,7 @@ module Parsers
       transaction.monthly_statement = monthly_statement
 
       if transaction.save
+        businesses.call(transaction)
         SummaryLine.find_or_create_by(
           monthly_statement: monthly_statement,
           status: "processed",
@@ -45,6 +46,11 @@ module Parsers
     # and what the name itself carries (CPF/CNPJ, counterparty, processor). See Transactions::Details.
     def captured_details(entry)
       Transactions::Details.call(entry[:name]).merge(entry.slice(*CAPTURED_COLUMNS).compact)
+    end
+
+    # One per import too: it caches aliases and creates businesses on first sight.
+    def businesses
+      @businesses ||= Businesses::Assign.new
     end
 
     # One Categorization per import, so keywords and the fallback subcategory are loaded once

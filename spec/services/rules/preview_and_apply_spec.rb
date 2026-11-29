@@ -57,6 +57,14 @@ RSpec.describe 'Rules::Preview and Rules::Apply' do
       expect(owner_choice.reload).to have_attributes(subcategory: food, categorization_source: 'manual')
     end
 
+    it "never moves a business's default subcategory, and previews it as kept" do
+      by_business = txn('UBER TRIP BH', subcategory: food, source: 'business')
+
+      expect(Rules::Preview.call(change).rows.find { _1.transaction == by_business }.kept).to be(true)
+      Rules::Apply.call(change, reapply: 'all')
+      expect(by_business.reload).to have_attributes(subcategory: food, categorization_source: 'business')
+    end
+
     it 'with "none" only creates the rule' do
       expect(Rules::Apply.call(change, reapply: 'none').updated_count).to eq(0)
       expect(open_one.reload).to be_categorized_by_uncategorized

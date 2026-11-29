@@ -9,6 +9,21 @@ Rails.application.routes.draw do
         member do
           post :unknown, action: :mark_unknown
           delete :unknown, action: :unmark_unknown
+          patch :memo
+        end
+      end
+      resources :businesses, only: %i[index show update] do
+        collection do
+          get :merge_suggestions
+          post :reject_merge
+        end
+        member do
+          post :merge
+        end
+      end
+      resources :business_aliases, only: [] do
+        member do
+          post :split
         end
       end
       resources :alerts, only: :index do

@@ -4,7 +4,7 @@ module Transactions
   # Params (all optional): from / to (ISO dates, inclusive; either may be left open), month
   # ("YYYY-MM", used when neither from nor to is given), monthly_statement_id, bank (one of
   # MonthlyStatement::BANKS: transactions from that bank's statements), category_id,
-  # subcategory_id, transaction_type, q (text in the name), unknown ("true": only transactions
+  # subcategory_id, transaction_type, business_id, q (text in the name), unknown ("true": only transactions
   # marked "no idea"), sort (one of SORTS, default "date_desc"), page (1-based), per_page (max
   # MAX_PER_PAGE). Invalid dates and sorts are ignored.
   class Search
@@ -40,7 +40,7 @@ module Transactions
       scope = filtered_scope
       first_date, last_date = Transaction.pick(Arel.sql("MIN(transaction_date)"), Arel.sql("MAX(transaction_date)"))
       Result.new(
-        transactions: sorted(scope).includes(subcategory: :category, pending_category_suggestion: { subcategory: :category })
+        transactions: sorted(scope).includes(:business, subcategory: :category, pending_category_suggestion: { subcategory: :category })
                                    .offset((page - 1) * per_page)
                                    .limit(per_page)
                                    .to_a,
@@ -70,6 +70,7 @@ module Transactions
       scope = scope.where(subcategory_id: params[:subcategory_id]) if params[:subcategory_id].present?
       scope = scope.joins(:subcategory).where(subcategories: { category_id: params[:category_id] }) if params[:category_id].present?
       scope = scope.where(transaction_type: params[:transaction_type]) if params[:transaction_type].present?
+      scope = scope.where(business_id: params[:business_id]) if params[:business_id].present?
       scope = search(scope) if params[:q].present?
       scope = scope.marked_unknown if ActiveModel::Type::Boolean.new.cast(params[:unknown])
       scope

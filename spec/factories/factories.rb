@@ -97,4 +97,16 @@ FactoryBot.define do
     confidence { 0.8 }
     status { 'pending' }
   end
+
+  factory :business do
+    sequence(:name) { |n| "Business #{n}" }
+    kind { 'unknown' }
+  end
+
+  factory :business_alias do
+    business
+    sequence(:key) { |n| "name:BUSINESS #{n}" }
+    label { key.delete_prefix('name:') }
+    source { 'name' }
+  end
 end
