@@ -108,4 +108,15 @@ RSpec.describe Parsers::CaixaInternetBankingPdf do
     expect(statement.summary_lines.failed.pluck(:error)).to contain_exactly('unreadable_line', 'ocr_mismatch')
     expect(statement.transactions.where(name: 'PIX ENVIADO Loja Exemplo')).to be_empty
   end
+
+  it 'skips lines a statement with an overlapping period already imported' do
+    earlier = create(:monthly_statement)
+    described_class.new(earlier, [ header.sub(/^SALDO ANTERIOR.*\n/, '') + days.lines.last(3).join ]).call
+    earlier.save!
+
+    parse(header + days)
+
+    expect(statement.transactions.pluck(:name)).to contain_exactly('PIX ENVIADO Loja Exemplo', 'CREDITO JUROS')
+    expect(statement.summary_lines.skipped.pluck(:error)).to eq([ "already_imported_in_statement_#{earlier.id}" ] * 2)
+  end
 end
